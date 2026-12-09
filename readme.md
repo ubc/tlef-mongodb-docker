@@ -119,3 +119,21 @@ If you want to completely wipe your local database and start fresh, you can remo
     ```
 
 This will create a new, empty database.
+
+### Upgrading MongoDB
+
+Back up your data first:
+
+```bash
+docker exec mongodb sh -c 'mongodump -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --archive --gzip' > mongodb-backup.archive.gz
+```
+
+Then change the `image:` tag in `docker-compose.yml` and run `docker-compose up -d`.
+
+**From 7.0.6 to 7.0.50:** the newer image runs `mongod` as user 1000 instead of 998, so an existing data volume needs a new owner once. Without this step the container restarts in a loop with `Unable to read the storage engine metadata file`.
+
+```bash
+docker-compose stop mongodb
+docker-compose run --rm --no-deps --user root --entrypoint chown mongodb -R 1000:1000 /data/db
+docker-compose up -d
+```
